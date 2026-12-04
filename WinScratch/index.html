@@ -32,15 +32,41 @@
       (function () {
         var frame = document.getElementById('winscratch-frame');
         var base = "https://winscratch.ai.studio";
+        var appOrigin = new URL(base).origin;
+        var pendingDownloadScroll = false;
 
-        function syncFrame() {
+        function isDownloadHash(hash) {
+          var lower = hash.toLowerCase();
+          return lower === '#download' || lower === '#/download';
+        }
+
+        function postScrollDownload(instant) {
+          if (!frame.contentWindow) return;
+          frame.contentWindow.postMessage(
+            { type: 'WINSCRATCH_SCROLL_DOWNLOAD', instant: !!instant },
+            appOrigin
+          );
+        }
+
+        function syncFrame(fromHashChange) {
           var hash = (window.location.hash || '').trim();
           var target;
           if (hash === '#dash=13243' || hash === '#/dash=13243') {
+            pendingDownloadScroll = false;
             target = base + '/dash=13243';
+          } else if (isDownloadHash(hash)) {
+            target = base + '/#download';
+            if (fromHashChange && frame.src && frame.src.indexOf(base + '/dash=13243') !== 0) {
+              pendingDownloadScroll = false;
+              postScrollDownload(false);
+              return;
+            }
+            pendingDownloadScroll = true;
           } else if (hash.length > 1) {
+            pendingDownloadScroll = false;
             target = base + '/' + hash;
           } else {
+            pendingDownloadScroll = false;
             target = base + '/';
           }
           if (frame.src !== target) {
@@ -48,8 +74,20 @@
           }
         }
 
-        window.addEventListener('hashchange', syncFrame);
-        syncFrame();
+        frame.addEventListener('load', function () {
+          if (pendingDownloadScroll) {
+            pendingDownloadScroll = false;
+            postScrollDownload(true);
+            setTimeout(function () {
+              postScrollDownload(true);
+            }, 300);
+          }
+        });
+
+        window.addEventListener('hashchange', function () {
+          syncFrame(true);
+        });
+        syncFrame(false);
       })();
     </script>
   </body>

@@ -25,7 +25,6 @@
     <iframe
       id="winscratch-frame"
       title="WinScratch"
-      src="https://winscratch.ai.studio/"
       allow="clipboard-write"
       loading="eager"
     ></iframe>
@@ -33,9 +32,24 @@
       (function () {
         var frame = document.getElementById('winscratch-frame');
         var base = "https://winscratch.ai.studio";
-        if (window.location.hash && window.location.hash.length > 1) {
-          frame.src = base + '/' + window.location.hash;
+
+        function syncFrame() {
+          var hash = (window.location.hash || '').trim();
+          var target;
+          if (hash === '#dash=13243' || hash === '#/dash=13243') {
+            target = base + '/dash=13243';
+          } else if (hash.length > 1) {
+            target = base + '/' + hash;
+          } else {
+            target = base + '/';
+          }
+          if (frame.src !== target) {
+            frame.src = target;
+          }
         }
+
+        window.addEventListener('hashchange', syncFrame);
+        syncFrame();
       })();
     </script>
   </body>

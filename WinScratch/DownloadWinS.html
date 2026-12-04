@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WinScratch Entwickler — Geschützter Download</title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: #F7F7F8;
+        color: #0A0A0A;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+      .card {
+        width: 100%;
+        max-width: 560px;
+        background: #FFFFFF;
+        border: 1px solid #E5E7EB;
+        border-radius: 24px;
+        padding: 36px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.06);
+      }
+      .badge {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #4E97FE;
+      }
+      .badge.error { color: #DC2626; }
+      .badge.warn { color: #D97706; }
+      h1 {
+        margin: 12px 0 0;
+        font-size: 28px;
+        line-height: 1.15;
+        letter-spacing: -0.02em;
+      }
+      p {
+        margin: 14px 0 0;
+        font-size: 15px;
+        line-height: 1.6;
+        color: #52525B;
+      }
+      .meta {
+        margin-top: 22px;
+        background: #F4F4F5;
+        border: 1px solid #E4E4E7;
+        border-radius: 14px;
+        padding: 16px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+        color: #3F3F46;
+        word-break: break-all;
+        display: grid;
+        gap: 6px;
+      }
+      .btn {
+        margin-top: 24px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 13px 26px;
+        border-radius: 9999px;
+        border: 0;
+        background: #4E97FE;
+        color: #FFFFFF;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        transition: background 150ms ease;
+      }
+      .btn:hover { background: #3A84EE; }
+      .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+      .btn-secondary {
+        margin-top: 20px;
+        display: inline-block;
+        font-size: 13px;
+        font-weight: 600;
+        color: #18181B;
+        text-decoration: underline;
+      }
+      .notice {
+        margin-top: 18px;
+        padding: 14px 16px;
+        border-radius: 12px;
+        background: #EFF6FF;
+        border: 1px solid #BFDBFE;
+        color: #1E3A8A;
+        font-size: 13px;
+        line-height: 1.5;
+      }
+      .hidden { display: none !important; }
+      #verify-frame {
+        position: fixed;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        pointer-events: none;
+        border: 0;
+        left: -9999px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div id="state-loading">
+        <span class="badge">Cloud-Verifizierung</span>
+        <h1>Freigabe wird geprüft…</h1>
+        <p>
+          Der Hash-Code aus deiner URL wird sicher an WinScratch weitergeleitet und live über die
+          Cloud geprüft.
+        </p>
+      </div>
+
+      <div id="state-unlocked" class="hidden">
+        <span class="badge">Freigabe bestätigt</span>
+        <h1>Download freigeschaltet</h1>
+        <p>
+          Dein persönlicher Einmal-Code wurde über die Cloud verifiziert. Du kannst das
+          Entwickler-Paket jetzt herunterladen.
+        </p>
+        <div class="meta">
+          <div><strong>Datei:</strong> <span id="file-name">WinScratch-Source-v1.0.zip</span></div>
+          <div><strong>Code:</strong> <span id="code-preview"></span></div>
+          <div><strong>Gültig bis:</strong> <span id="expires-at"></span></div>
+        </div>
+        <button id="download-btn" type="button" class="btn">
+          Jetzt herunterladen
+        </button>
+        <div id="download-notice" class="notice hidden"></div>
+      </div>
+
+      <div id="state-denied" class="hidden">
+        <span id="denied-badge" class="badge error">Zugriff verweigert</span>
+        <h1 id="denied-title">Kein gültiger Freigabe-Link</h1>
+        <p id="denied-desc">
+          Dieser Link ist ungültig, abgelaufen oder wurde bereits einmal eingelöst.
+        </p>
+        <a href="./Index.html" class="btn-secondary">Zurück zu WinScratch</a>
+      </div>
+    </main>
+
+    <iframe id="verify-frame" title="WinScratch Cloud Verification"></iframe>
+
+    <script>
+      (function () {
+        var APP_ORIGIN = new URL("https://ais-pre-ndpe3somqh7vbib6ebx65i-714785488711.europe-west2.run.app").origin;
+        var BASE_URL = "https://ais-pre-ndpe3somqh7vbib6ebx65i-714785488711.europe-west2.run.app";
+        var frame = document.getElementById('verify-frame');
+        var elLoading = document.getElementById('state-loading');
+        var elUnlocked = document.getElementById('state-unlocked');
+        var elDenied = document.getElementById('state-denied');
+        var elDeniedBadge = document.getElementById('denied-badge');
+        var elDeniedTitle = document.getElementById('denied-title');
+        var elDeniedDesc = document.getElementById('denied-desc');
+        var elFileName = document.getElementById('file-name');
+        var elCodePreview = document.getElementById('code-preview');
+        var elExpiresAt = document.getElementById('expires-at');
+        var downloadBtn = document.getElementById('download-btn');
+        var downloadNotice = document.getElementById('download-notice');
+
+        var activeCode = '';
+        var verifiedPayload = null;
+        var verifyTimeout = null;
+
+        function extractCodeFromHash() {
+          var raw = (window.location.hash || '').replace(/^#\/?/, '').trim();
+          return raw;
+        }
+
+        function showState(mode) {
+          elLoading.classList.toggle('hidden', mode !== 'loading');
+          elUnlocked.classList.toggle('hidden', mode !== 'unlocked');
+          elDenied.classList.toggle('hidden', mode !== 'denied');
+        }
+
+        function showDenied(badgeText, badgeClass, title, desc) {
+          if (verifyTimeout) clearTimeout(verifyTimeout);
+          elDeniedBadge.textContent = badgeText;
+          elDeniedBadge.className = 'badge ' + (badgeClass || 'error');
+          elDeniedTitle.textContent = title;
+          elDeniedDesc.textContent = desc;
+          showState('denied');
+        }
+
+        function startVerification() {
+          activeCode = extractCodeFromHash();
+          verifiedPayload = null;
+          downloadNotice.classList.add('hidden');
+          downloadBtn.disabled = false;
+
+          if (!activeCode || !/^[A-Za-z0-9_-]{16,96}$/.test(activeCode)) {
+            showDenied(
+              'Ungültiger Link',
+              'warn',
+              'Kein gültiger Freigabe-Code',
+              'Es fehlt ein gültiger Base64-Freigabe-Code nach dem # in der URL.'
+            );
+            return;
+          }
+
+          showState('loading');
+          if (verifyTimeout) clearTimeout(verifyTimeout);
+          verifyTimeout = setTimeout(function () {
+            showDenied(
+              'Zeitüberschreitung',
+              'warn',
+              'Cloud-Prüfung nicht erreichbar',
+              'Das Sicherheits-Iframe hat nicht rechtzeitig geantwortet. Bitte lade die Seite neu.'
+            );
+          }, 12000);
+
+          frame.src = BASE_URL + '/?embed=verify#' + encodeURIComponent(activeCode);
+        }
+
+        function postVerifyToFrame() {
+          if (!frame.contentWindow || !activeCode) return;
+          frame.contentWindow.postMessage(
+            { type: 'WINSCRATCH_VERIFY_RELEASE', code: activeCode },
+            APP_ORIGIN
+          );
+        }
+
+        frame.addEventListener('load', function () {
+          postVerifyToFrame();
+        });
+
+        window.addEventListener('message', function (event) {
+          if (event.origin !== APP_ORIGIN) return;
+          var data = event.data;
+          if (!data || typeof data !== 'object') return;
+
+          if (data.type === 'WINSCRATCH_BRIDGE_READY') {
+            postVerifyToFrame();
+            return;
+          }
+
+          if (data.type === 'WINSCRATCH_VERIFY_RESULT') {
+            if (verifyTimeout) clearTimeout(verifyTimeout);
+
+            if (data.valid) {
+              verifiedPayload = data;
+              elFileName.textContent = data.fileName || 'WinScratch-Source-v1.0.zip';
+              elCodePreview.textContent = '#' + data.code;
+              elExpiresAt.textContent = data.expiresAtMs
+                ? new Date(data.expiresAtMs).toLocaleString('de-DE')
+                : 'Aktiv';
+              showState('unlocked');
+            } else {
+              var reasonMap = {
+                not_found: [
+                  'Nicht gefunden',
+                  'warn',
+                  'Freigabe-Code unbekannt',
+                  'Dieser Code existiert nicht oder wurde noch nicht vom Admin freigegeben.'
+                ],
+                revoked: [
+                  'Widerrufen',
+                  'error',
+                  'Freigabe widerrufen',
+                  'Dieser Download-Link wurde durch den Administrator deaktiviert.'
+                ],
+                expired: [
+                  'Abgelaufen',
+                  'warn',
+                  'Freigabe-Link abgelaufen',
+                  'Die Gültigkeitsdauer für diesen Einmal-Link ist abgelaufen.'
+                ],
+                redeemed: [
+                  'Bereits eingelöst',
+                  'error',
+                  'Einmal-Link verbraucht',
+                  'Dieser Link wurde bereits für einen Download verwendet und ist nun gesperrt.'
+                ],
+                invalid_format: [
+                  'Ungültiges Format',
+                  'warn',
+                  'Code-Format ungültig',
+                  'Der angegebene Hash-Code ist kein gültiges Freigabe-Token.'
+                ]
+              };
+              var info = reasonMap[data.reason] || [
+                'Fehler',
+                'error',
+                'Prüfung fehlgeschlagen',
+                'Der Freigabe-Status konnte nicht über die Cloud bestätigt werden.'
+              ];
+              showDenied(info[0], info[1], info[2], info[3]);
+            }
+          }
+        });
+
+        downloadBtn.addEventListener('click', function () {
+          if (!verifiedPayload || !activeCode) return;
+          downloadBtn.disabled = true;
+
+          if (frame.contentWindow) {
+            frame.contentWindow.postMessage(
+              { type: 'WINSCRATCH_REDEEM_RELEASE', code: activeCode },
+              APP_ORIGIN
+            );
+          }
+
+          var url = verifiedPayload.downloadUrl || '';
+          var fileName = verifiedPayload.fileName || 'WinScratch-Source-v1.0.zip';
+
+          if (url && !url.startsWith('#')) {
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            a.rel = 'noopener noreferrer';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            downloadNotice.textContent =
+              'Download gestartet (' + fileName + '). Der Einmal-Link wurde in der Cloud entwertet.';
+          } else {
+            downloadNotice.textContent =
+              'Freigabe in der Cloud eingelöst! Hinweis: Im Admin-Dashboard (/dash=13243) wurde noch keine direkte .zip-Download-URL hinterlegt.';
+          }
+          downloadNotice.classList.remove('hidden');
+        });
+
+        window.addEventListener('hashchange', startVerification);
+        startVerification();
+      })();
+    </script>
+  </body>
+</html>

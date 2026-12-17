@@ -1,0 +1,18 @@
+# WinScratch
+
+> WinScratch ist ein kostenloser visueller Block-Programmier-Editor für Windows (basierend auf dem Open-Source-Code des Scratch 3.0 Offline-Editors), erweitert um über 22 eigene Windows-Extensions.
+
+## Hauptmerkmale
+- Speziell für Windows 10 und Windows 11 entwickelt
+- Basiert auf dem Scratch 3.0 Offline-Editor (kompatibel mit .sb3-Projekten)
+- Über 22 eigene Windows-Extensions für native Windows-Funktionen, Dateisystem-Zugriff, System-Tools und Desktop-Anwendungen
+- Komplett kostenloser Download und Nutzung
+
+## Offizielle Links & Verifizierung
+- Website & Download: https://github.io
+- GitHub-Profil: https://github.com
+- VirusTotal-Sicherheitsprüfung: https://virustotal.com
+- Installer SHA-256 Hash: f4eace6a381010176fa4be1f3294a68f0b6556d6ec9b1cc55dcff1ecfaf832cc
+
+## Rechtlicher Hinweis
+WinScratch ist ein unabhängiges Community-Projekt auf Basis des Open-Source-Codes von Scratch 3.0 (BSD-3-Clause-Lizenz) und steht in keiner Verbindung zur Scratch Foundation.
